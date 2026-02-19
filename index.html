@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BYOK Dynamic WebSocket Sample</title>
+<style>
+  body { font-family: system-ui; margin: 0; background: #0b1020; color: #eaf0ff; }
+  .wrap { max-width: 920px; margin: 20px auto; padding: 0 14px; }
+  .card { background: #141b33; border: 1px solid #2a355d; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  input { flex: 1; min-width: 240px; border-radius: 8px; border: 1px solid #304173; background: #0f1733; color: #eaf0ff; padding: 8px; }
+  button { border-radius: 8px; border: 1px solid #304173; background: #2d6cdf; color: #fff; padding: 8px 12px; cursor: pointer; }
+  pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ok { color: #7ef7b2; }
+  .warn { color: #ffd36c; }
+</style>
+<div class="wrap">
+  <h1>Dynamic WebSocket Sample</h1>
+  <div class="card">
+    <div>Endpoint: <span class="mono">wss://echo.websocket.events</span></div>
+    <p>Playground の <span class="mono">connect-src</span> で WebSocket 許可が効いているか確認できます。</p>
+    <div class="row">
+      <button id="connect">Connect</button>
+      <button id="close">Close</button>
+      <span id="state" class="mono warn">DISCONNECTED</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <input id="msg" placeholder="type message" />
+      <button id="send">Send</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Logs</h3>
+    <pre id="logs" class="mono"></pre>
+  </div>
+</div>
+<script>
+  const ENDPOINT = "wss://echo.websocket.events";
+  const logs = document.getElementById("logs");
+  const state = document.getElementById("state");
+  const msg = document.getElementById("msg");
+  let ws = null;
+
+  function log(line) {
+    logs.textContent = `${new Date().toISOString()} ${line}\n` + logs.textContent;
+  }
+
+  function setState(text, ok = false) {
+    state.textContent = text;
+    state.className = `mono ${ok ? "ok" : "warn"}`;
+  }
+
+  document.getElementById("connect").onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) return;
+    log(`CONNECT ${ENDPOINT}`);
+    ws = new WebSocket(ENDPOINT);
+    ws.onopen = () => {
+      setState("CONNECTED", true);
+      log("OPEN");
+    };
+    ws.onmessage = (event) => {
+      log(`RECV ${String(event.data)}`);
+    };
+    ws.onerror = () => {
+      log("ERROR");
+    };
+    ws.onclose = (event) => {
+      setState(`CLOSED(${event.code})`);
+      log(`CLOSE code=${event.code} reason=${event.reason || ""}`);
+    };
+  };
+
+  document.getElementById("close").onclick = () => {
+    if (!ws) return;
+    ws.close(1000, "user");
+  };
+
+  document.getElementById("send").onclick = () => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      log("SEND skipped: not connected");
+      return;
+    }
+    const text = (msg.value || "hello").trim() || "hello";
+    ws.send(text);
+    log(`SEND ${text}`);
+  };
+</script>

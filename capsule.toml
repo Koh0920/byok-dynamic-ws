@@ -1,0 +1,15 @@
+schema_version = "0.2"
+name = "byok-dynamic-ws"
+version = "0.1.0"
+description = "Dynamic WebSocket playground sample (echo chat)"
+type = "app"
+default_target = "static"
+
+[targets.static]
+runtime = "web"
+entrypoint = "index.html"
+public = ["index.html"]
+
+[playground]
+mode = "dynamic_ws"
+connect_allowlist = ["wss://echo.websocket.events"]
